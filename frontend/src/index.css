@@ -1,0 +1,209 @@
+@import "tailwindcss";
+
+/* ================= THEMES =================
+   All components use "brand-*" colours (bg-brand-900, text-brand-700, ...) plus
+   bg-white and bg-page. A theme only changes the VALUES of these colours, so the
+   whole app changes look without touching any component.
+
+   Default theme (below): Navy blue + white.
+   The gold theme further down overrides the same variables when
+   <html data-theme="gold"> is set (see src/context/ThemeContext.jsx). */
+@theme {
+  --color-page: #f1f5f9;   /* page background behind the cards */
+
+  --color-brand-50: #eef3fb;
+  --color-brand-100: #d9e3f5;
+  --color-brand-200: #b6c8ea;
+  --color-brand-300: #8aa6db;
+  --color-brand-400: #5b7fc8;
+  --color-brand-500: #3a5fb0;
+  --color-brand-600: #2a4791;
+  --color-brand-700: #213876;
+  --color-brand-800: #172a5c;
+  --color-brand-900: #0f1d42;
+  --color-brand-950: #0a1430;
+
+  /* Custom animations: use them as animate-fade-up, animate-wave, animate-blink, animate-float */
+  --animate-fade-up: fade-up 0.6s ease-out both;
+  --animate-wave: wave 2.2s ease-in-out infinite;
+  --animate-blink: blink 1s step-end infinite;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-pop: pop 0.3s ease-out;
+  --animate-shake: shake 0.45s ease-in-out;
+  --animate-gradient: gradient 14s ease infinite;
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+  }
+  @keyframes gradient {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes wave {
+    0%, 60%, 100% { transform: rotate(0deg); }
+    10%, 30% { transform: rotate(14deg); }
+    20% { transform: rotate(-8deg); }
+    40% { transform: rotate(-4deg); }
+    50% { transform: rotate(10deg); }
+  }
+  @keyframes blink {
+    50% { opacity: 0; }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-14px) scale(1.05); }
+  }
+  @keyframes pop {
+    0% { transform: scale(0.6); }
+    70% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+  }
+}
+
+/* Tailwind v4 draws borders in the text colour by default (dark lines in tables).
+   Make every border/divider a soft grey unless a colour class says otherwise. */
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    border-color: var(--color-slate-200, currentColor);
+  }
+}
+
+/* ---------- Theme 2: Gold + creamy white ---------- */
+[data-theme='gold'] {
+  --color-page: #f5eedc;   /* warm cream page background */
+  --color-white: #fffaf0;  /* "white" becomes creamy white (cards, text on gold) */
+
+  --color-brand-50: #fdf8ea;
+  --color-brand-100: #f8ecc9;
+  --color-brand-200: #f1d993;
+  --color-brand-300: #e8c35f;
+  --color-brand-400: #ddad3a;
+  --color-brand-500: #c99a2e;
+  --color-brand-600: #b08321;
+  --color-brand-700: #94691a;
+  --color-brand-800: #775316;
+  --color-brand-900: #5c4013;
+  --color-brand-950: #3a280b;
+}
+
+/* ================= CARD EFFECT: class "card-fx" =================
+   Hover  -> card lifts, gets a theme-coloured shadow, and a glowing line with a
+             bright "arrow head" travels around the border.
+   Click  -> card presses in; the line keeps running while the card is focused
+             (add tabIndex={-1} to a plain <div> so a click/tap can focus it).
+   How the moving line works:
+   1. ::before covers the card and is painted with a conic-gradient (a "pie" of colours)
+      that is transparent except for one slice = the line.
+   2. A mask cuts out the middle, so only a 2px ring (the border) stays visible.
+   3. @property lets the browser animate the gradient's start angle 0deg -> 360deg,
+      so the coloured slice runs around the card. */
+@property --fx-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes fx-spin {
+  to { --fx-angle: 360deg; }
+}
+
+.card-fx {
+  --fx-line: var(--color-brand-400);   /* tail of the line */
+  --fx-head: var(--color-brand-700);   /* bright arrow head */
+  position: relative;
+  cursor: pointer;
+  outline: none;
+  /* "translate"/"scale" (not "transform") so it also works on cards using animate-fade-up */
+  transition: translate 0.25s ease, scale 0.15s ease, box-shadow 0.25s ease;
+}
+
+.card-fx::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 2px; /* thickness of the moving line */
+  border-radius: inherit;
+  background:
+    conic-gradient(
+      from var(--fx-angle),
+      transparent 0deg 170deg,
+      color-mix(in srgb, var(--fx-line) 35%, transparent) 230deg,
+      var(--fx-line) 300deg,
+      var(--fx-head) 345deg,
+      var(--fx-head) 356deg,
+      transparent 360deg
+    ),
+    /* faint static border under the moving line */
+    color-mix(in srgb, var(--fx-line) 25%, transparent);
+  /* keep only the 2px ring: full box minus the content box */
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  animation: fx-spin 3.2s linear infinite paused;
+}
+
+.card-fx:hover,
+.card-fx:focus,
+.card-fx:focus-within {
+  translate: 0 -5px;
+  box-shadow: 0 22px 40px -14px color-mix(in srgb, var(--color-brand-900) 45%, transparent),
+    0 4px 12px -4px color-mix(in srgb, var(--color-brand-900) 20%, transparent);
+}
+
+.card-fx:hover::before,
+.card-fx:focus::before,
+.card-fx:focus-within::before {
+  opacity: 1;
+  animation-play-state: running;
+}
+
+.card-fx:active {
+  scale: 0.98;
+  translate: 0 -2px;
+}
+
+/* For dark cards (bg-brand-900): a light line so it stays visible. */
+.card-fx-dark {
+  --fx-line: var(--color-brand-300);
+  --fx-head: #ffffff;
+}
+
+/* ================= SIMPLE CARD HOVER: class "card-hover" =================
+   Used on the Departments, Attendance, Employees, Salary and Admin pages.
+   Hover -> lifts a little, soft theme-coloured shadow, thin coloured border.
+   (No moving line – that is kept for the Dashboard only.) */
+.card-hover {
+  /* the 1px "border" is drawn with box-shadow so the card size never changes */
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 0 0 1px transparent;
+  transition: translate 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card-hover:hover {
+  translate: 0 -3px;
+  box-shadow: 0 14px 28px -12px color-mix(in srgb, var(--color-brand-900) 35%, transparent),
+    0 0 0 1px var(--color-brand-200);
+}
+
+body {
+  @apply bg-page text-slate-800;
+  transition: background-color 0.3s ease;
+}
+
+/* Respect users who turn off animations in their operating system. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

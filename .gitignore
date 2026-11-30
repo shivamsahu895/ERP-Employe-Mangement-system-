@@ -1,0 +1,8 @@
+node_modules/
+dist/
+bin/
+obj/
+.vs/
+*.user
+# uploaded documents (real company files – never commit them)
+backend/ErpApi/Storage/
